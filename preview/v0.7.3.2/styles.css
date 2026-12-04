@@ -14,3 +14,69 @@
 .friends-entry{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0}.friends-entry span{flex:1;min-width:120px;overflow-wrap:anywhere}.friends-actions{margin:12px 0;align-items:center}.friends-actions span{color:#c6a36b;font-size:13px}#friendsLists section+section{border-top:1px solid #40382f;margin-top:12px;padding-top:12px}
 
 .chat-layout{display:grid;grid-template-columns:minmax(130px,1fr) minmax(0,2fr);gap:14px}.chat-list{display:flex;flex-direction:column;gap:7px;max-height:480px;overflow:auto}.chat-contact{text-align:left;white-space:normal;overflow-wrap:anywhere}.chat-contact small{display:block;color:#c9bda9;font-weight:400}.chat-contact[aria-pressed=true]{border-color:#c6a36b}.chat-badge{background:#c6a36b;color:#171614;border-radius:12px;padding:2px 7px;margin-left:7px}.chat-room{min-width:0}.chat-thread{height:320px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:12px;background:#171614;border:1px solid #493e31;border-radius:12px}.chat-message{max-width:85%;padding:10px 13px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;flex-shrink:0}.chat-mine{align-self:flex-end;background:#403726}.chat-theirs{align-self:flex-start;background:#332c40}.chat-message small{display:block;text-align:right;font-size:11px;color:#d3c6b1;margin-top:5px}#chatForm{margin-top:10px}#chatForm textarea{width:100%;box-sizing:border-box}#chatForm[hidden],#chatPanel[hidden]{display:none}.chat-action{margin:8px 0}@media(max-width:650px){.chat-layout{grid-template-columns:1fr}.chat-list{max-height:180px}.chat-thread{height:300px}}
+
+/* UNISON — Music Chat style improvement */
+
+#chatForm {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    margin-top: 12px;
+}
+
+#chatForm[hidden] {
+    display: none;
+}
+
+#chatInput {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    min-height: 65px;
+    max-height: 140px;
+    resize: vertical;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #65543e;
+    background: #292622;
+    color: #F0E6D5;
+    font: inherit;
+    box-sizing: border-box;
+    outline: none;
+}
+
+#chatInput::placeholder {
+    color: #b8ab96;
+}
+
+#chatInput:focus {
+    border-color: #C6A36B;
+    box-shadow: 0 0 0 2px rgba(198,163,107,0.18);
+}
+
+#chatSend {
+    border-radius: 12px;
+    border: 1px solid #C6A36B;
+    background: #C6A36B;
+    color: #171614;
+    font-weight: 700;
+    padding: 12px 16px;
+}
+
+#chatSend:hover:not(:disabled) {
+    filter: brightness(1.1);
+}
+
+#chatInput:disabled,
+#chatSend:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+    #chatForm {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
