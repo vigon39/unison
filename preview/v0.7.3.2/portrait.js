@@ -25,7 +25,17 @@ function decorate(){sync();if(!owner||!client)return;const e=epoch,id=owner;for(
 const oldRender=renderPeople;renderPeople=function(){oldRender();paint();decorate()};
 const oldRefresh=refreshDiscovery;refreshDiscovery=async function(){clear(cards);document.querySelectorAll('.portrait-card').forEach(n=>n.remove());await oldRefresh();};
 document.getElementById('refreshPeople').onclick=refreshDiscovery;
-if(client)client.auth.onAuthStateChange(()=>{const old=owner;sync();paint();if(owner&&owner!==old)setTimeout(()=>loadOwn().catch(()=>{msg=8;paint()}),0)});
+// Track auth independently of sync(), which may already run during another auth listener.
+let photoSession=null;
+function ensurePhotoSession(){
+ const id=current();
+ if(id===photoSession)return;
+ photoSession=id;
+ if(!id)return;
+ const e=epoch;
+ setTimeout(()=>{if(current()===id&&epoch===e)loadOwn().catch(()=>{if(current()===id&&epoch===e){msg=8;paint()}})},0);
+}
+if(client)client.auth.onAuthStateChange(()=>{sync();paint();ensurePhotoSession()});
 window.addEventListener('pagehide',()=>{clear(own);clear(cards);closePreview()});
-paint();decorate();if(owner)loadOwn().catch(()=>{msg=8;paint()});
+paint();decorate();ensurePhotoSession();
 })();
