@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "UNISON LAB — Music & Connection",
+  "short_name": "UNISON LAB",
+  "description": "Music brings us together. Test environment.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#171614",
+  "theme_color": "#171614",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
