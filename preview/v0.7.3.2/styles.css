@@ -93,3 +93,6 @@
 
 /* Music DNA Plus */
 .dna-privacy,.live-match-panel{border:1px solid #65543e;border-radius:12px;padding:14px;margin:14px 0}.dna-privacy label{color:#c6a36b}.dna-privacy p{margin:5px 0}.live-match-score{text-align:center;font-weight:800;font-size:32px;color:#c6a36b}.live-match-panel .identity-dna svg{width:100%;max-width:220px}.live-match-panel .identity-dna h3{font-size:14px}.live-discovery{display:flex;flex-wrap:wrap;gap:8px}.live-discovery a{color:#c6a36b;border:1px solid #65543e;border-radius:20px;padding:6px 12px;overflow-wrap:anywhere}.live-match-panel .identity-artists{overflow-wrap:anywhere}
+
+/* Live DNA Quick Save */
+#liveQuickPrivacy[hidden],#liveQuickSave[hidden]{display:none}#liveQuickSave{width:100%;margin-top:8px}#liveQuickSave:disabled{opacity:.55;cursor:default}#liveQuickStatus[data-state="dirty"]{color:#c6a36b}#liveQuickStatus[data-state="saved"]{color:#a9c9a7}#liveQuickTime{margin:4px 0}
