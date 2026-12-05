@@ -1,9 +1,9 @@
 /* UNISON Mobile — responsive navigation, no additional network requests */
 (()=>{
 const nav=document.getElementById('mobileNav'), shortcuts=document.getElementById('mobileShortcuts');
-const L={ru:{nav:'Навигация UNISON',home:'Главная',dna:'ДНК',people:'Люди',chat:'Чат',account:'Профиль',live:'Live DNA',portrait:'Фото',friends:'Друзья',wave:'Симпатии',shield:'Безопасность'},sr:{nav:'UNISON navigacija',home:'Početna',dna:'DNK',people:'Ljudi',chat:'Čet',account:'Profil',live:'Live DNK',portrait:'Fotografije',friends:'Prijatelji',wave:'Simpatije',shield:'Bezbednost'},en:{nav:'UNISON navigation',home:'Home',dna:'DNA',people:'People',chat:'Chat',account:'Profile',live:'Live DNA',portrait:'Photos',friends:'Friends',wave:'Waves',shield:'Safety'}};
+const L={ru:{nav:'Навигация UNISON',home:'Главная',dna:'ДНК',people:'Люди',chat:'Чат',account:'Профиль',live:'Live DNA',portrait:'Фото',friends:'Друзья',wave:'Приветствия',shield:'Безопасность'},sr:{nav:'UNISON navigacija',home:'Početna',dna:'DNK',people:'Ljudi',chat:'Čet',account:'Profil',live:'Live DNK',portrait:'Fotografije',friends:'Prijatelji',wave:'Pozdravi',shield:'Bezbednost'},en:{nav:'UNISON navigation',home:'Home',dna:'DNA',people:'People',chat:'Chat',account:'Profile',live:'Live DNA',portrait:'Photos',friends:'Friends',wave:'Greetings',shield:'Safety'}};
 const mobile=matchMedia('(max-width: 760px)'), reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const targets={home:'mobileHome',dna:'profile',people:'peoplePanel',chat:'chatPanel',account:'account',live:'liveSection',portrait:'portraitPanel',friends:'friendsPanel',wave:'wavePanel',shield:'shieldPanel'};
+const targets={home:'mobileHome',dna:'profile',people:'peoplePanel',chat:'chatPanel',account:'account',live:'liveSection',portrait:'portraitPanel',friends:'friendsPanel',wave:'greetingPanel',shield:'shieldPanel'};
 const signed=()=>!!session&&!recovery;
 const get=k=>document.getElementById(targets[k]);
 let active='home',queued=false;
