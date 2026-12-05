@@ -9,7 +9,7 @@ const current=()=>!recovery&&session?.user?.id||null;
 const valid=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 function clear(map){for(const u of map.values())if(typeof u==='string')URL.revokeObjectURL(u);map.clear()}
 function closePreview(){pending=null;preview.removeAttribute('src');if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;if(dialog.open)dialog.close()}
-function sync(){const id=current();if(id!==owner){owner=id;epoch++;seq++;busy=false;msg=-1;clear(own);clear(cards);closePreview();slots.replaceChildren();document.querySelectorAll('.portrait-card').forEach(n=>n.remove())}panel.hidden=!owner;}
+function sync(){const id=current();if(id!==owner){owner=id;epoch++;seq++;busy=false;msg=-1;clear(own);resetCards();closePreview();slots.replaceChildren();document.querySelectorAll('.portrait-card').forEach(n=>n.remove())}panel.hidden=!owner;}
 function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=busy;b.onclick=fn;return b}
 function image(url,label){const img=document.createElement('img');img.src=url;img.alt=label;img.decoding='async';return img}
 function paint(){sync();const l=t();document.getElementById('portraitNote').textContent=l[5];reload.textContent=l[4];reload.disabled=busy;status.textContent=msg<0?'':l[msg];confirm.textContent=l[11];cancel.textContent=l[12];confirm.disabled=busy;slots.replaceChildren();if(!owner)return;for(let i=1;i<=5;i++){const div=document.createElement('div');div.className='portrait-slot';const label=document.createElement('strong');label.textContent=i===1?l[0]:l[1]+' '+i;div.append(label);if(own.has(i))div.append(image(own.get(i),label.textContent));else{const placeholder=document.createElement('div');placeholder.className='portrait-placeholder';placeholder.textContent=l[13];div.append(placeholder)}const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)prepare(i,file)};div.append(input,button(l[2],()=>input.click()));if(own.has(i))div.append(button(l[3],()=>remove(i)));slots.append(div)}}
@@ -21,9 +21,13 @@ function remove(i){if(window.confirm(t()[9]))mutate(i,null)}
 confirm.onclick=()=>{const p=pending;if(!p||p.e!==epoch||p.id!==current())return;closePreview();mutate(p.i,p.blob)};
 cancel.onclick=closePreview;dialog.addEventListener('cancel',ev=>{ev.preventDefault();closePreview()});
 reload.onclick=()=>{msg=-1;loadOwn().catch(()=>{msg=8;paint()})};
-function decorate(){sync();if(!owner||!client)return;const e=epoch,id=owner;for(const article of document.querySelectorAll('#matches article[data-shield-id]')){const target=article.dataset.shieldId;if(!valid(target)||target===id||article.querySelector('.portrait-card'))continue;const wrap=document.createElement('div');wrap.className='portrait-card';article.prepend(wrap);if(!cards.has(target)){cards.set(target,null);bucket().download(target+'/1.jpg').then(r=>{if(e!==epoch||current()!==id||!cards.has(target)||r.error||!r.data)return;const url=URL.createObjectURL(r.data);cards.set(target,url);for(const a of document.querySelectorAll('#matches article[data-shield-id]'))if(a.dataset.shieldId===target){const w=a.querySelector('.portrait-card');if(w)w.replaceChildren(image(url,t()[0]))}}).catch(()=>{})}else if(cards.get(target))wrap.append(image(cards.get(target),t()[0]))}}
+let cardGeneration=0;
+const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;observer.unobserve(entry.target);if(entry.target.isConnected)loadCard(entry.target.dataset.photoTarget)}},{rootMargin:'160px'}):null;
+function resetCards(){cardGeneration++;observer?.disconnect();clear(cards)}
+async function loadCard(target){if(!valid(target)||!owner||cards.has(target))return;const e=epoch,id=owner,g=cardGeneration;cards.set(target,null);const alive=()=>e===epoch&&g===cardGeneration&&current()===id&&cards.has(target);const names=await unisonPhotoQueue.list(target,alive);if(!alive())return;if(names===null){cards.delete(target);return}if(!names.includes('1.jpg'))return;const blob=await unisonPhotoQueue.download(target,'1.jpg',alive);if(!alive())return;if(!blob){cards.delete(target);return}const url=URL.createObjectURL(blob);cards.set(target,url);for(const article of document.querySelectorAll('#matches article[data-shield-id]'))if(article.dataset.shieldId===target){const wrap=article.querySelector('.portrait-card');if(wrap)wrap.replaceChildren(image(url,t()[0]))}}
+function decorate(){sync();observer?.disconnect();if(!owner||!client)return;for(const article of document.querySelectorAll('#matches article[data-shield-id]')){const target=article.dataset.shieldId;if(!valid(target)||target===owner)continue;let wrap=article.querySelector('.portrait-card');if(!wrap){wrap=document.createElement('div');wrap.className='portrait-card';wrap.dataset.photoTarget=target;article.prepend(wrap)}if(cards.get(target)){if(!wrap.firstChild)wrap.append(image(cards.get(target),t()[0]));continue}if(!cards.has(target)){if(observer)observer.observe(article);else loadCard(target);article.dataset.photoTarget=target}}}
 const oldRender=renderPeople;renderPeople=function(){oldRender();paint();decorate()};
-const oldRefresh=refreshDiscovery;refreshDiscovery=async function(){clear(cards);document.querySelectorAll('.portrait-card').forEach(n=>n.remove());await oldRefresh();};
+const oldRefresh=refreshDiscovery;refreshDiscovery=async function(){resetCards();document.querySelectorAll('.portrait-card').forEach(n=>n.remove());await oldRefresh();};
 document.getElementById('refreshPeople').onclick=refreshDiscovery;
 // Track auth independently of sync(), which may already run during another auth listener.
 let photoSession=null;
@@ -36,6 +40,6 @@ function ensurePhotoSession(){
  setTimeout(()=>{if(current()===id&&epoch===e)loadOwn().catch(()=>{if(current()===id&&epoch===e){msg=8;paint()}})},0);
 }
 if(client)client.auth.onAuthStateChange(()=>{sync();paint();ensurePhotoSession()});
-window.addEventListener('pagehide',()=>{clear(own);clear(cards);closePreview()});
+window.addEventListener('pagehide',()=>{clear(own);resetCards();closePreview()});
 paint();decorate();ensurePhotoSession();
 })();
