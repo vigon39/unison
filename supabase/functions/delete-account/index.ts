@@ -23,10 +23,20 @@ export default {
         );
       }
 
+      // Only an empty JSON object is accepted in this diagnostic.
+      const body = await req.json().catch(() => null);
+      if (!body || typeof body !== "object" ||
+          Array.isArray(body) || Object.keys(body).length !== 0) {
+        return Response.json(
+          { code: "UNEXPECTED_PAYLOAD", deletion_enabled: false },
+          { status: 400 }
+        );
+      }
+
       return Response.json({
         project: "UNISON",
         module: "Data Guardian",
-        version: "0.1",
+        version: "0.2",
         authenticated: true,
         mode: "diagnostic",
         deletion_enabled: false,
