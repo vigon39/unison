@@ -2,14 +2,14 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>UNISON Security LAB</title>
 <style> *{box-sizing:border-box}body{margin:0;background:#171614;color:#F0E6D5;font:16px system-ui,sans-serif}main{max-width:650px;margin:32px auto;padding:20px}h1{color:#C6A36B;font-size:26px}section{background:#292622;border:1px solid #554938;border-radius:14px;padding:20px;margin:16px 0}label{display:block;margin:10px 0}input,button,select{font:inherit;border-radius:8px;padding:10px;border:1px solid #8C75AC}input{width:100%;background:#171614;color:#F0E6D5}button{background:#C6A36B;color:#171614;cursor:pointer;margin:5px 4px 5px 0}button:disabled{opacity:.5;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#F0E6D5}small{color:#C6A36B}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
-<body><main><select id="lang" aria-label="Language"><option value="ru">RU</option><option value="sr">SR</option><option value="en">EN</option></select><h1>◉ UNISON Security LAB</h1><small>unison-test · Data Guardian v0.3 tests</small><p id="note"></p><section><form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label><span id="pwlabel"></span><input id="pw" type="password" autocomplete="current-password" required></label><button id="in" type="submit"></button></form><button id="out" disabled></button><p id="state" role="status"></p></section><section><button id="anon"></button><button id="valid" disabled></button><button id="invalid"></button><button id="identity" disabled></button><div id="extra" hidden><label><span id="verifyLabel"></span><input id="verifyPw" type="password" autocomplete="off"></label><button id="verify"></button><button id="parallel"></button></div><pre id="result" aria-live="polite"></pre></section></main>
+<body><main><select id="lang" aria-label="Language"><option value="ru">RU</option><option value="sr">SR</option><option value="en">EN</option></select><h1>◉ UNISON Security LAB</h1><small>unison-test · Security LAB v0.4 · Data Guardian + Storage</small><p id="note"></p><section><form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label><span id="pwlabel"></span><input id="pw" type="password" autocomplete="current-password" required></label><button id="in" type="submit"></button></form><button id="out" disabled></button><p id="state" role="status"></p></section><section><button id="anon"></button><button id="valid" disabled></button><button id="invalid"></button><button id="identity" disabled></button><div id="extra" hidden><label><span id="verifyLabel"></span><input id="verifyPw" type="password" autocomplete="off"></label><button id="verify"></button><button id="parallel"></button></div><pre id="result" aria-live="polite"></pre></section><section id="storagePanel" hidden><h2 id="storageTitle">Storage Shield</h2><p id="storageNote"></p><button id="storagePrepare"></button><button id="storageLocked"></button><button id="storageRestore"></button><button id="storagePeer"></button><pre id="storageResult" aria-live="polite"></pre></section></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const url='https://pqbdspoykpzezgwylorb.supabase.co';
 const key='sb_publishable_qhTj3asiqzpxHxb8Q9k2tA_Zbo8uzPU';
 const sb=window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'unison-security-lab-isolated'}});
-const t={ru:['Только тестовая база. Вход отдельный, сеанс не сохраняется. Используй Guardian Test. Проверки ничего не удаляют.','Пароль','Войти','Выйти','Нет сеанса','Вход выполнен','Без авторизации','С авторизацией','Недействительный токен','Ошибка входа','Запрос не выполнен'],sr:['Samo test baza. Posebna prijava, sesija se ne čuva. Koristi Guardian Test. Provere ništa ne brišu.','Lozinka','Prijava','Odjava','Nema sesije','Prijava uspešna','Bez autorizacije','Sa autorizacijom','Nevažeći token','Greška prijave','Zahtev nije uspeo'],en:['Test database only. Separate sign-in; session is not persisted. Use Guardian Test. Checks do not delete anything.','Password','Sign in','Sign out','No session','Signed in','Unauthenticated','Authenticated','Invalid token','Sign-in failed','Request failed']};
+const t={ru:['Только тестовая база. Вход отдельный, сеанс не сохраняется. Используй Guardian Test. Storage Tests удаляют только искусственные тестовые файлы.','Пароль','Войти','Выйти','Нет сеанса','Вход выполнен','Без авторизации','С авторизацией','Недействительный токен','Ошибка входа','Запрос не выполнен'],sr:['Samo test baza. Posebna prijava, sesija se ne čuva. Koristi Guardian Test. Storage Tests brišu samo veštačke test datoteke.','Lozinka','Prijava','Odjava','Nema sesije','Prijava uspešna','Bez autorizacije','Sa autorizacijom','Nevažeći token','Greška prijave','Zahtev nije uspeo'],en:['Test database only. Separate sign-in; session is not persisted. Use Guardian Test. Storage Tests remove only artificial test files.','Password','Sign in','Sign out','No session','Signed in','Unauthenticated','Authenticated','Invalid token','Sign-in failed','Request failed']};
 const identityLabel={ru:'Подмена личности',sr:'Zamena identiteta',en:'Identity substitution'};
 const extras={ru:['Повторный пароль','Проверить пароль','6 параллельных попыток'],sr:['Ponovi lozinku','Proveri lozinku','6 paralelnih pokušaja'],en:['Re-enter password','Verify password','6 concurrent attempts']};
 let signed=false,busy=false;
@@ -46,5 +46,112 @@ async function extraTest(parallel){
 }
 $('verify').onclick=()=>extraTest(false);
 $('parallel').onclick=()=>extraTest(true);
+
+const storageText={
+ ru:['Только Guardian: слоты 4 и 5 должны быть свободны. Не обновляй вкладку до завершения. Alex может проверить доступ к фото Guardian.','1. Подготовить (активен)','2. Проверить (заблокирован)','3. Восстановить и очистить','Проверить фото Guardian (Alex)'],
+ sr:['Samo Guardian: mesta 4 i 5 moraju biti prazna. Ne osvežavaj karticu do kraja. Alex može proveriti Guardian fotografiju.','1. Priprema (aktivan)','2. Provera (zaključan)','3. Obnova i čišćenje','Proveri Guardian fotografiju (Alex)'],
+ en:['Guardian only: slots 4 and 5 must be empty. Do not reload this tab until finished. Alex can check Guardian photo access.','1. Prepare (active)','2. Test (locked)','3. Restore and clean up','Check Guardian photo (Alex)']
+};
+let labOwner=null, labStage=0, marker=null, replacement=null;
+const storage=()=>sb.storage.from('profile-photos');
+async function jpeg(color){
+ const c=document.createElement('canvas');c.width=c.height=48;
+ const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,48,48);
+ ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.fillText('LAB',8,25);
+ return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('JPEG_FAILED')),'image/jpeg',0.85));
+}
+async function identical(a,b){
+ if(!a||!b||a.size!==b.size)return false;
+ const x=new Uint8Array(await a.arrayBuffer()),y=new Uint8Array(await b.arrayBuffer());
+ return x.every((v,i)=>v===y[i]);
+}
+const originalPaint=paint;
+paint=function(){
+ originalPaint();
+ const a=storageText[$('lang').value];
+ $('storagePanel').hidden=!signed;
+ $('storageNote').textContent=a[0];
+ ['storagePrepare','storageLocked','storageRestore','storagePeer'].forEach((id,i)=>$(id).textContent=a[i+1]);
+ $('storagePrepare').disabled=busy||!signed||labStage!==0;
+ $('storageLocked').disabled=busy||!signed||labStage!==2;
+ $('storageRestore').disabled=busy||!signed||labStage<1;
+ $('storagePeer').disabled=busy||!signed||!labOwner;
+};
+$('lang').onchange=paint;
+async function storageTest(mode){
+ if(busy||!signed)return;
+ busy=true;paint();const results=[];
+ const report=(test,passed,status)=>results.push({test,passed,...(status?{status}: {})});
+ const status=r=>String(r.error?.statusCode||r.error?.status||'');
+ const denied=r=>['401','403','404'].includes(status(r));
+ try{
+  const {data,error}=await sb.auth.getUser();
+  if(error||!data.user)throw Error('AUTH_REQUIRED');
+  const u=data.user;
+  const guard=await sb.rpc('current_account_active');
+  if(guard.error||typeof guard.data!=='boolean')throw Error('ACCOUNT_STATE_UNAVAILABLE');
+  const b=storage();
+  if(mode==='peer'){
+   if(u.email!=='alex-lab@example.com'||!labOwner||guard.data!==true)throw Error('ACTIVE_ALEX_REQUIRED');
+   const r=await b.download(labOwner+'/1.jpg');
+   report('Guardian photo download',!r.error&&!!r.data,status(r));
+   $('storageResult').textContent=JSON.stringify({mode,access:!r.error&&!!r.data,denied:denied(r),results},null,2);
+   return;
+  }
+  if(u.email!=='guardian-lab@example.com')throw Error('GUARDIAN_REQUIRED');
+  if(labOwner&&labOwner!==u.id)throw Error('ACCOUNT_CHANGED');
+  const p4=u.id+'/4.jpg',p5=u.id+'/5.jpg';
+  const read=p=>b.download(p);
+  const put=(p,blob,upsert=false)=>b.upload(p,blob,{upsert,contentType:'image/jpeg',cacheControl:'0'});
+  const list=async()=>{const r=await b.list(u.id,{limit:100});if(r.error)throw Error('LIST_FAILED');return r.data.map(o=>o.name)};
+  const requireOk=(r,code)=>{if(r.error)throw Error(code);return r.data};
+  if(mode==='prepare'){
+   if(labStage!==0||guard.data!==true)throw Error('ACTIVE_GUARDIAN_REQUIRED');
+   const names=await list();if(names.includes('4.jpg')||names.includes('5.jpg'))throw Error('SLOTS_NOT_EMPTY');
+   const own=await read(u.id+'/1.jpg');if(own.error||!own.data)throw Error('BASELINE_PHOTO_REQUIRED');
+   report('Active own photo read',true);
+   marker=await jpeg('#8C75AC');replacement=await jpeg('#C6A36B');labOwner=u.id;
+   requireOk(await put(p5,marker),'SEED_UPLOAD_FAILED');labStage=1;
+   report('Active upload',true);
+   if(!await identical(requireOk(await read(p5),'SEED_READ_FAILED'),marker))throw Error('SEED_MISMATCH');
+   requireOk(await put(p5,replacement,true),'ACTIVE_REPLACE_FAILED');
+   if(!await identical(requireOk(await read(p5),'REPLACE_READ_FAILED'),replacement))throw Error('REPLACE_MISMATCH');
+   marker=replacement;replacement=await jpeg('#292622');
+   report('Active replace',true);
+   requireOk(await put(p4,marker),'ACTIVE_SLOT4_UPLOAD_FAILED');
+   if(!await identical(requireOk(await read(p4),'SLOT4_READ_FAILED'),marker))throw Error('SLOT4_MISMATCH');
+   requireOk(await b.remove([p4]),'ACTIVE_DELETE_FAILED');
+   if((await list()).includes('4.jpg'))throw Error('ACTIVE_DELETE_NOT_EFFECTIVE');
+   report('Active delete',true);
+   labStage=2;
+  }else if(mode==='locked'){
+   if(labStage!==2||guard.data!==false)throw Error('LOCKED_PREPARED_GUARDIAN_REQUIRED');
+   const own=await read(u.id+'/1.jpg');report('Locked own photo read denied',denied(own),status(own));
+   const ins=await put(p4,replacement);report('Locked upload denied',denied(ins),status(ins));
+   const upd=await put(p5,replacement,true);report('Locked replace denied',denied(upd),status(upd));
+   const del=await b.remove([p5]);
+   report('Locked delete response',denied(del)||(!del.error&&Array.isArray(del.data)&&del.data.length===0),status(del));
+   labStage=3;
+  }else if(mode==='restore'){
+   if(labStage<1||guard.data!==true)throw Error('UNLOCKED_GUARDIAN_REQUIRED');
+   const names=await list();
+   const intact=names.includes('5.jpg')&&await identical(requireOk(await read(p5),'RESTORE_READ_FAILED'),marker);
+   report('Seed unchanged',intact);
+   report('No unauthorized upload',!names.includes('4.jpg'));
+   const own=await read(u.id+'/1.jpg');report('Own photo restored',!own.error&&!!own.data,status(own));
+   if(!intact||names.includes('4.jpg'))throw Error('MANUAL_REVIEW_REQUIRED_NO_CLEANUP');
+   requireOk(await b.remove([p5]),'CLEANUP_FAILED');
+   const after=await list();report('Test slot cleaned',!after.includes('5.jpg'));
+   if(!after.includes('5.jpg')){labStage=0;marker=null;replacement=null;}
+  }
+  $('storageResult').textContent=JSON.stringify({mode,stage:labStage,expected:results.length>0&&results.every(x=>x.passed),results},null,2);
+ }catch(e){const code=typeof e.message==='string'&&/^[A-Z_]+$/.test(e.message)?e.message:'REQUEST_FAILED';$('storageResult').textContent=JSON.stringify({mode,stage:labStage,expected:false,code,results},null,2);}
+ finally{busy=false;paint();}
+}
+$('storagePrepare').onclick=()=>storageTest('prepare');
+$('storageLocked').onclick=()=>storageTest('locked');
+$('storageRestore').onclick=()=>storageTest('restore');
+$('storagePeer').onclick=()=>storageTest('peer');
+
 paint();
 </script></body></html>
