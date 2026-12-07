@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>UNISON Security LAB</title>
 <style> *{box-sizing:border-box}body{margin:0;background:#171614;color:#F0E6D5;font:16px system-ui,sans-serif}main{max-width:650px;margin:32px auto;padding:20px}h1{color:#C6A36B;font-size:26px}section{background:#292622;border:1px solid #554938;border-radius:14px;padding:20px;margin:16px 0}label{display:block;margin:10px 0}input,button,select{font:inherit;border-radius:8px;padding:10px;border:1px solid #8C75AC}input{width:100%;background:#171614;color:#F0E6D5}button{background:#C6A36B;color:#171614;cursor:pointer;margin:5px 4px 5px 0}button:disabled{opacity:.5;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#F0E6D5}small{color:#C6A36B}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
-<body><main><select id="lang" aria-label="Language"><option value="ru">RU</option><option value="sr">SR</option><option value="en">EN</option></select><h1>◉ UNISON Security LAB</h1><small>unison-test · Security LAB v0.4.1 · Data Guardian + Storage</small><p id="note"></p><section><form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label><span id="pwlabel"></span><input id="pw" type="password" autocomplete="current-password" required></label><button id="in" type="submit"></button></form><button id="out" disabled></button><p id="state" role="status"></p></section><section><button id="anon"></button><button id="valid" disabled></button><button id="invalid"></button><button id="identity" disabled></button><div id="extra" hidden><label><span id="verifyLabel"></span><input id="verifyPw" type="password" autocomplete="off"></label><button id="verify"></button><button id="parallel"></button></div><pre id="result" aria-live="polite"></pre></section><section id="storagePanel" hidden><h2 id="storageTitle">Storage Shield</h2><p id="storageNote"></p><button id="storagePrepare"></button><button id="storageLocked"></button><button id="storageRestore"></button><button id="storagePeer"></button><pre id="storageResult" aria-live="polite"></pre></section></main>
+<body><main><select id="lang" aria-label="Language"><option value="ru">RU</option><option value="sr">SR</option><option value="en">EN</option></select><h1>◉ UNISON Security LAB</h1><small>unison-test · Security LAB v0.5 · Data Guardian + Storage + Session</small><p id="note"></p><section><form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label><span id="pwlabel"></span><input id="pw" type="password" autocomplete="current-password" required></label><button id="in" type="submit"></button></form><button id="out" disabled></button><p id="state" role="status"></p></section><section><button id="anon"></button><button id="valid" disabled></button><button id="invalid"></button><button id="identity" disabled></button><div id="extra" hidden><label><span id="verifyLabel"></span><input id="verifyPw" type="password" autocomplete="off"></label><button id="verify"></button><button id="parallel"></button></div><pre id="result" aria-live="polite"></pre></section><section id="storagePanel" hidden><h2 id="storageTitle">Storage Shield</h2><p id="storageNote"></p><button id="storagePrepare"></button><button id="storageLocked"></button><button id="storageRestore"></button><button id="storagePeer"></button><pre id="storageResult" aria-live="polite"></pre></section><section id="sessionPanel" hidden><h2>Session Shield</h2><p id="sessionNote"></p><button id="sessionStart"></button><button id="sessionLock"></button><button id="sessionRestore"></button><pre id="sessionResult" aria-live="polite"></pre></section></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -35,8 +35,8 @@ async function extraTest(parallel){
   }
   if(parallel){
    const results=await Promise.all(Array.from({length:6},()=>call({action:'rate_probe'})));
-   const allowed=results.filter(x=>x.status===200&&x.code==='ATTEMPT_RESERVED'&&x.version==='0.3'&&x.deletion_enabled===false).length;
-   const denied=results.filter(x=>x.status===429&&x.code==='IDENTITY_RATE_LIMIT'&&x.version==='0.3'&&x.deletion_enabled===false).length;
+   const allowed=results.filter(x=>x.status===200&&x.code==='ATTEMPT_RESERVED'&&x.version==='0.4'&&x.deletion_enabled===false).length;
+   const denied=results.filter(x=>x.status===429&&x.code==='IDENTITY_RATE_LIMIT'&&x.version==='0.4'&&x.deletion_enabled===false).length;
    $('result').textContent=JSON.stringify({allowed,denied,expected:allowed===5&&denied===1,results},null,2);
   }else{
    const result=await call({action:'verify_password',password});
@@ -152,6 +152,73 @@ $('storagePrepare').onclick=()=>storageTest('prepare');
 $('storageLocked').onclick=()=>storageTest('locked');
 $('storageRestore').onclick=()=>storageTest('restore');
 $('storagePeer').onclick=()=>storageTest('peer');
+
+
+const sessionLabels={
+ ru:['Только Guardian Test. Один токен на три этапа. Не выходи и не обновляй вкладку. Блокировка и разблокировка выполняются отдельно в SQL Editor.','1. Сохранить токен и проверить','2. Проверить при блокировке','3. Проверить после разблокировки'],
+ sr:['Samo Guardian Test. Jedan token za tri faze. Ne odjavljuj se i ne osvežavaj karticu. Zaključavanje i otključavanje se rade u SQL Editoru.','1. Sačuvaj token i proveri','2. Provera zaključavanja','3. Provera nakon otključavanja'],
+ en:['Guardian Test only. One token for three stages. Do not sign out or reload. Lock and unlock separately in SQL Editor.','1. Capture token and test','2. Test while locked','3. Test after unlock']
+};
+let savedJwt=null,savedUid=null,savedExpiry=0,sessionStage=0;
+const previousPaint=paint;
+paint=function(){
+ previousPaint();
+ const a=sessionLabels[$('lang').value];
+ $('sessionPanel').hidden=!signed;
+ $('sessionNote').textContent=a[0];
+ ['sessionStart','sessionLock','sessionRestore'].forEach((id,i)=>$(id).textContent=a[i+1]);
+ $('sessionStart').disabled=busy||!signed||sessionStage!==0||labStage!==0;
+ $('sessionLock').disabled=busy||!signed||sessionStage!==1;
+ $('sessionRestore').disabled=busy||!signed||sessionStage!==2;
+ if(sessionStage!==0){
+  $('out').disabled=true;
+  for(const id of ['storagePrepare','storageLocked','storageRestore','storagePeer','verify','parallel','valid','identity'])$(id).disabled=true;
+ }
+};
+$('lang').onchange=paint;
+async function sessionCheck(mode){
+ if(busy||!signed)return;
+ busy=true;paint();const results=[];
+ const report=(test,passed,status)=>results.push({test,passed,...(status?{status}:{})});
+ try{
+  if(mode==='active'){
+   if(sessionStage!==0||labStage!==0)throw Error('SESSION_TEST_NOT_READY');
+   const {data,error}=await sb.auth.getSession();
+   if(error||!data.session||data.session.user.email!=='guardian-lab@example.com')throw Error('GUARDIAN_REQUIRED');
+   savedJwt=data.session.access_token;savedUid=data.session.user.id;savedExpiry=data.session.expires_at||0;
+  }else if(!savedJwt||sessionStage!==(mode==='locked'?1:2))throw Error('STAGE_REQUIRED');
+  if(!savedExpiry||Date.now()/1000>=savedExpiry-30)throw Error('TOKEN_EXPIRED_OR_EXPIRING');
+  const headers={apikey:key,Authorization:'Bearer '+savedJwt,'Content-Type':'application/json'};
+  async function request(path,method='GET',body){
+   const r=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+   let data=null;try{data=await r.json()}catch{}
+   return {status:r.status,data};
+  }
+  const auth=await request('/auth/v1/user');
+  report('Captured JWT still authenticates',auth.status===200&&auth.data?.id===savedUid,auth.status);
+  const state=await request('/rest/v1/rpc/current_account_active','POST',{});
+  const active=mode!=='locked';
+  report('Account state matches stage',state.status===200&&state.data===active,state.status);
+  if(!results.every(x=>x.passed))throw Error('AUTH_OR_STATE_MISMATCH');
+  const profile=await request('/rest/v1/profiles?select=id&id=eq.'+encodeURIComponent(savedUid));
+  report('Profile access matches stage',profile.status===200&&Array.isArray(profile.data)&&(active?profile.data.length===1&&profile.data[0].id===savedUid:profile.data.length===0),profile.status);
+  const edge=await request('/functions/v1/delete-account','POST',{});
+  report('Data Guardian access matches stage',edge.data?.version==='0.4'&&edge.data?.deletion_enabled===false&&(active?edge.status===200&&edge.data?.code==='AUTH_VERIFIED'&&edge.data?.authenticated===true:edge.status===403&&edge.data?.code==='ACCOUNT_LOCKED'),edge.status);
+  const passed=results.every(x=>x.passed);
+  if(passed){
+   if(mode==='active')sessionStage=1;
+   else if(mode==='locked')sessionStage=2;
+   else{sessionStage=0;savedJwt=null;savedUid=null;savedExpiry=0;}
+  }
+  $('sessionResult').textContent=JSON.stringify({mode,stage:sessionStage,expected:passed,results},null,2);
+ }catch(e){
+  if(mode==='active'||e.message==='TOKEN_EXPIRED_OR_EXPIRING'){sessionStage=0;savedJwt=null;savedUid=null;savedExpiry=0;}
+  $('sessionResult').textContent=JSON.stringify({mode,stage:sessionStage,expected:false,code:/^[A-Z_]+$/.test(e.message||'')?e.message:'REQUEST_FAILED',results},null,2);
+ }finally{busy=false;paint();}
+}
+$('sessionStart').onclick=()=>sessionCheck('active');
+$('sessionLock').onclick=()=>sessionCheck('locked');
+$('sessionRestore').onclick=()=>sessionCheck('restored');
 
 paint();
 </script></body></html>
