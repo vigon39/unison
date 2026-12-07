@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>UNISON Security LAB</title>
 <style> *{box-sizing:border-box}body{margin:0;background:#171614;color:#F0E6D5;font:16px system-ui,sans-serif}main{max-width:650px;margin:32px auto;padding:20px}h1{color:#C6A36B;font-size:26px}section{background:#292622;border:1px solid #554938;border-radius:14px;padding:20px;margin:16px 0}label{display:block;margin:10px 0}input,button,select{font:inherit;border-radius:8px;padding:10px;border:1px solid #8C75AC}input{width:100%;background:#171614;color:#F0E6D5}button{background:#C6A36B;color:#171614;cursor:pointer;margin:5px 4px 5px 0}button:disabled{opacity:.5;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#F0E6D5}small{color:#C6A36B}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
-<body><main><select id="lang" aria-label="Language"><option value="ru">RU</option><option value="sr">SR</option><option value="en">EN</option></select><h1>◉ UNISON Security LAB</h1><small>unison-test · Security LAB v0.4 · Data Guardian + Storage</small><p id="note"></p><section><form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label><span id="pwlabel"></span><input id="pw" type="password" autocomplete="current-password" required></label><button id="in" type="submit"></button></form><button id="out" disabled></button><p id="state" role="status"></p></section><section><button id="anon"></button><button id="valid" disabled></button><button id="invalid"></button><button id="identity" disabled></button><div id="extra" hidden><label><span id="verifyLabel"></span><input id="verifyPw" type="password" autocomplete="off"></label><button id="verify"></button><button id="parallel"></button></div><pre id="result" aria-live="polite"></pre></section><section id="storagePanel" hidden><h2 id="storageTitle">Storage Shield</h2><p id="storageNote"></p><button id="storagePrepare"></button><button id="storageLocked"></button><button id="storageRestore"></button><button id="storagePeer"></button><pre id="storageResult" aria-live="polite"></pre></section></main>
+<body><main><select id="lang" aria-label="Language"><option value="ru">RU</option><option value="sr">SR</option><option value="en">EN</option></select><h1>◉ UNISON Security LAB</h1><small>unison-test · Security LAB v0.4.1 · Data Guardian + Storage</small><p id="note"></p><section><form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label><span id="pwlabel"></span><input id="pw" type="password" autocomplete="current-password" required></label><button id="in" type="submit"></button></form><button id="out" disabled></button><p id="state" role="status"></p></section><section><button id="anon"></button><button id="valid" disabled></button><button id="invalid"></button><button id="identity" disabled></button><div id="extra" hidden><label><span id="verifyLabel"></span><input id="verifyPw" type="password" autocomplete="off"></label><button id="verify"></button><button id="parallel"></button></div><pre id="result" aria-live="polite"></pre></section><section id="storagePanel" hidden><h2 id="storageTitle">Storage Shield</h2><p id="storageNote"></p><button id="storagePrepare"></button><button id="storageLocked"></button><button id="storageRestore"></button><button id="storagePeer"></button><pre id="storageResult" aria-live="polite"></pre></section></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -93,7 +93,7 @@ async function storageTest(mode){
   const b=storage();
   if(mode==='peer'){
    if(u.email!=='alex-lab@example.com'||!labOwner||guard.data!==true)throw Error('ACTIVE_ALEX_REQUIRED');
-   const r=await b.download(labOwner+'/1.jpg');
+   const r=await b.download(labOwner+'/1.jpg',{cacheNonce:crypto.randomUUID()});
    report('Guardian photo download',!r.error&&!!r.data,status(r));
    $('storageResult').textContent=JSON.stringify({mode,access:!r.error&&!!r.data,denied:denied(r),results},null,2);
    return;
@@ -101,7 +101,7 @@ async function storageTest(mode){
   if(u.email!=='guardian-lab@example.com')throw Error('GUARDIAN_REQUIRED');
   if(labOwner&&labOwner!==u.id)throw Error('ACCOUNT_CHANGED');
   const p4=u.id+'/4.jpg',p5=u.id+'/5.jpg';
-  const read=p=>b.download(p);
+  const read=p=>b.download(p,{cacheNonce:crypto.randomUUID()});
   const put=(p,blob,upsert=false)=>b.upload(p,blob,{upsert,contentType:'image/jpeg',cacheControl:'0'});
   const list=async()=>{const r=await b.list(u.id,{limit:100});if(r.error)throw Error('LIST_FAILED');return r.data.map(o=>o.name)};
   const requireOk=(r,code)=>{if(r.error)throw Error(code);return r.data};
