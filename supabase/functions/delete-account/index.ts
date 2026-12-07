@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const reply = (status: number, code: string, extra = {}) =>
-  Response.json({ code, version: "0.3", deletion_enabled: false, ...extra },
+  Response.json({ code, version: "0.4", deletion_enabled: false, ...extra },
     { status, headers: { "Cache-Control": "no-store" } });
 
 // LAB ONLY. No deletion capability.
@@ -15,6 +15,13 @@ export default {
       const { data, error } = await ctx.supabase.auth.getUser();
       if (error || !data.user) return reply(401, "UNAUTHORIZED");
       const user = data.user;
+      if (Deno.env.get("SUPABASE_URL") !== "https://pqbdspoykpzezgwylorb.supabase.co")
+        return reply(503, "LAB_CONFIGURATION_REQUIRED");
+      const active = await ctx.supabase.rpc("current_account_active");
+      if (active.error || typeof active.data !== "boolean")
+        return reply(503, "ACCOUNT_STATE_UNAVAILABLE");
+      if (active.data !== true)
+        return reply(403, "ACCOUNT_LOCKED");
       const body = await req.json().catch(() => null);
       if (!body || typeof body !== "object" || Array.isArray(body))
         return reply(400, "UNEXPECTED_PAYLOAD");
