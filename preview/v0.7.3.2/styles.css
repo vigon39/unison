@@ -110,3 +110,11 @@ html{scroll-padding-top:12px;scroll-padding-bottom:calc(88px + env(safe-area-ins
 
 /* Music Wave Plus */
 .secret-wave{border-color:#8c75ac;color:#c5b1e6}.greeting-actions{margin:8px 0}.greeting-entry{border:1px solid #65543e;border-radius:12px;padding:12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.greeting-entry strong{color:#c6a36b;overflow-wrap:anywhere}#greetingLists section+section{border-top:1px solid #40382f;padding-top:12px;margin-top:12px}
+
+/* Music Match: compared criteria, independent of match percentage. */
+.match-coverage{margin:0 0 12px}
+.match-coverage-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.match-coverage-track span{display:block;height:7px;border-radius:3px;background:#40382f}
+.match-coverage-track .is-filled{background:#c6a36b}
+.match-coverage-label{font-size:15px;line-height:1.45;color:#f0e6d5}
+.match-coverage-label span{font-weight:650;color:#e3bd80}
